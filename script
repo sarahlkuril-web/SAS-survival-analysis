@@ -1,0 +1,167 @@
+*this opens up the library where the original/main database is stored; 
+
+libname epi2 'S:\Epi 2'; 
+
+*this gives you a table of all of the data/variables in the selected dataset nhanes3; 
+
+proc contents data=epi2.nhanes3; 
+
+run; 
+
+*this pulls out the two variables of interest, age and hypertension and shows you a visual; 
+
+proc print data=epi2.nhanes3; 
+
+   variables age hypertension; 
+
+run; 
+
+*the next 2 creats the 'age group' variable, and then places it into a new dataset that you created 'lab1', 
+
+using the data from the original dataset 'nhanes3', and then defines what the numbers 1 and 
+
+2 stand for in terms of age group; 
+
+proc format; 
+
+    value agegrp 
+
+1 = '1 45-90' 
+
+2 = '2 17-44'; 
+
+run; 
+
+data lab1; 
+
+  set epi2.nhanes3; 
+
+  if age>=45 then AGEGRP=1; 
+
+  else if 17<=age<45 then AGEGRP=2; 
+
+  label AGEGRP=Age category; 
+
+  format agegrp agegrp.; 
+
+ 
+
+  run; 
+
+*this then creates a table with the variables of interest, agegrp and hypertension; 
+
+proc freq data = lab1; 
+
+  tables agegrp hypertension; 
+
+run; 
+
+*this calculates chisq, rel risk and risk diff, also odds ratio can be calculated using 
+
+these results; 
+
+proc freq data=lab1; 
+
+ tables agegrp*hypertension / chisq relrisk riskdiff; 
+
+ title 'Prevalence of hypertension by age group'; 
+
+run; 
+
+*this calculates the cumulative probability of CVD-specific mortality using KM approach; 
+
+proc lifetest data=lab1 plots=(S) method=km; 
+
+  time permth_int*death(0); 
+
+  title 'Kaplan Meier time to CVD-specific mortality'; 
+
+run; 
+
+*this calculates the cumulative probability of CVD-specific mortality using Life table approach 
+
+width command sets the time interval for the probabilities, so first syntax is 3 months and second is 24 months; 
+
+proc lifetest data=lab1 plots=(S) method=life width=3; 
+
+  time permth_int*death(0); 
+
+  title 'Lifetable time to CVD-specific mortality'; 
+
+run; 
+
+proc lifetest data=lab1 plots=(S) method=life width=24; 
+
+  time permth_int*death(0); 
+
+  title 'Lifetable time to CVD-specific mortality'; 
+
+run; 
+
+*this lets you calculate rr, rd, or, chi square for all-cause mortality by age group; 
+
+proc freq data=lab1; 
+
+ tables agegrp*death / chisq relrisk riskdiff; 
+
+ title 'Prevalence of all-cause mortality by age group'; 
+
+run; 
+
+*this lets you calculate rr, rd, or, chi square for cvd-specific mortality by age group; 
+
+proc freq data=lab1; 
+
+ tables agegrp*cvd / chisq relrisk riskdiff; 
+
+ title 'Prevalence of cvd-specific mortality by age group'; 
+
+run; 
+
+*this lets you calculte cvd-specific and all-cause mortality for everyone aged 76 to 80 
+
+and by gender among adults aged 76 to 80 years using KM approach; 
+
+proc lifetest data=lab1 plots=(S) method=km; 
+
+ time permth_int*death(0); 
+
+ where 76<=age<=80; 
+
+ title 'KM of time to all cause mortality among those 76 to 80'; 
+
+run; 
+
+proc lifetest data=lab1 plots=(S) method=km; 
+
+ time permth_int*death(0); 
+
+ where 76<=age<=80; 
+
+ strata sex; 
+
+ title 'KM of time to all cause mortality by gender among those 65+'; 
+
+run; 
+
+proc lifetest data=lab1 plots=(S) method=km; 
+
+ time permth_int*cvd(0); 
+
+ where 76<=age<=80; 
+
+ title 'KM of time to CVD-specific mortality among those 76 to 80'; 
+
+run; 
+
+proc lifetest data=lab1 plots=(S) method=km; 
+
+ time permth_int*cvd(0); 
+
+ where 76<=age<=80;  
+
+ strata sex; 
+
+ title 'KM of time to all cause mortality by gender among those 76 to 80'; 
+
+run; 
